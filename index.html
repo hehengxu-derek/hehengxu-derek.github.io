@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2-Week Search &amp; RecSys Architecture Audit Sprint — Hengxu He | Fractional Search, Ranking &amp; RecSys Advisor</title>
+  <meta name="description" content="Right-Sized Search &amp; Ranking Engineering for Series A–C platforms (50K–5M users). Unlock 80% of conversion, retention, and margin upside with 20% of the engineering complexity." />
+  <style>
+    :root {
+      --bg: #0b111e;
+      --bg-elevated: #111a2e;
+      --bg-card: #131f35;
+      --bg-card-hover: #172540;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(52, 211, 153, 0.38);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-soft: #cbd5e1;
+      --accent: #10b981;
+      --accent-bright: #34d399;
+      --accent-dim: rgba(16, 185, 129, 0.12);
+      --warn: #f59e0b;
+      --warn-dim: rgba(245, 158, 11, 0.12);
+      --danger: #f87171;
+      --blue: #60a5fa;
+      --blue-dim: rgba(96, 165, 250, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --max-w: 1120px;
+      --shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.11), transparent 65%),
+        radial-gradient(ellipse 50% 35% at 90% 10%, rgba(96, 165, 250, 0.07), transparent 60%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent-bright);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navigation */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 30, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 68px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 13px;
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      color: var(--text-soft);
+      font-size: 13.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #04130d;
+      box-shadow: 0 8px 24px -10px rgba(16, 185, 129, 0.7);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-bright);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .btn-sm {
+      padding: 9px 14px;
+      font-size: 13.5px;
+    }
+
+    /* Sections */
+    section {
+      padding: 72px 0;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-size: clamp(26px, 3.2vw, 36px);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+
+    .section-lead {
+      margin: 0 0 36px;
+      max-width: 720px;
+      color: var(--text-muted);
+      font-size: 17px;
+      line-height: 1.65;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 48px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 40px;
+      align-items: center;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-bright);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 4.1vw, 48px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .hero h1 .highlight {
+      color: var(--accent-bright);
+    }
+
+    .hero-subtitle {
+      margin: 0 0 16px;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+
+    .hero-desc {
+      margin: 0 0 28px;
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .hero-desc strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Pareto Chart Card */
+    .chart-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 20px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .chart-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .chart-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-bright);
+      background: var(--accent-dim);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .pareto-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .svg-grid { stroke: rgba(148, 163, 184, 0.14); stroke-width: 1; }
+    .svg-axis { stroke: rgba(148, 163, 184, 0.45); stroke-width: 1.5; }
+    .svg-label { fill: #94a3b8; font-family: var(--font-mono); font-size: 10.5px; }
+    .svg-label-strong { fill: #f1f5f9; font-family: var(--font-sans); font-size: 11.5px; font-weight: 700; }
+    .svg-label-accent { fill: #34d399; font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
+    .svg-label-warn { fill: #fbbf24; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
+    .svg-zone-sweet { fill: rgba(16, 185, 129, 0.12); stroke: rgba(52, 211, 153, 0.45); stroke-dasharray: 4 3; }
+    .svg-zone-bloat { fill: rgba(245, 158, 11, 0.06); }
+    .svg-curve-main { fill: none; stroke: #34d399; stroke-width: 3; stroke-linecap: round; }
+    .svg-curve-bloat { fill: none; stroke: #64748b; stroke-width: 2.2; stroke-dasharray: 5 5; stroke-linecap: round; }
+    .svg-guide { stroke: rgba(52, 211, 153, 0.55); stroke-width: 1.2; stroke-dasharray: 3 3; }
+    .svg-dot-ring { fill: rgba(16, 185, 129, 0.25); }
+    .svg-dot { fill: #34d399; stroke: #0b111e; stroke-width: 2; }
+    .svg-callout-box { fill: #0f1b2e; stroke: rgba(52, 211, 153, 0.5); stroke-width: 1; }
+
+    .chart-footnote {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Proof Metrics Strip */
+    .metrics-strip {
+      padding: 20px 0 36px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .metric-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 20px 18px;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 700;
+      color: var(--accent-bright);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 6px;
+      white-space: nowrap;
+    }
+
+    .metric-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .metric-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Cards Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .badge-warn {
+      background: var(--warn-dim);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .badge-accent {
+      background: var(--accent-dim);
+      color: var(--accent-bright);
+      border: 1px solid var(--border-strong);
+    }
+
+    .badge-blue {
+      background: var(--blue-dim);
+      color: var(--blue);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      line-height: 1.3;
+      color: var(--text);
+      letter-spacing: -0.015em;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .card p strong {
+      color: var(--text-soft);
+    }
+
+    /* Deliverables */
+    .deliverable-num {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-bright);
+      margin-bottom: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .card-list {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-list li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+
+    .card-list li::before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: var(--accent-bright);
+      font-family: var(--font-mono);
+    }
+
+    /* Timeline */
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      position: relative;
+    }
+
+    .timeline-step {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+    }
+
+    .timeline-days {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .timeline-step h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      color: var(--text);
+    }
+
+    .timeline-step p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* Advisor Credentials & Papers */
+    .advisor-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .bio-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .bio-list li {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      font-size: 14.5px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .bio-list li strong {
+      color: var(--text);
+    }
+
+    .bio-title {
+      display: block;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--accent-bright);
+      margin-bottom: 4px;
+    }
+
+    .papers-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .papers-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .papers-head h3 {
+      margin: 0;
+      font-size: 17px;
+      color: var(--text);
+    }
+
+    .paper-item {
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .paper-item:first-of-type {
+      border-top: none;
+      padding-top: 4px;
+    }
+
+    .paper-venue {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-dim);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    .paper-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.45;
+      margin-bottom: 4px;
+    }
+
+    .paper-note {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .scholar-footer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Pricing */
+    .pricing-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pricing-card.featured {
+      border-color: var(--border-strong);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.09) 0%, var(--bg-card) 42%);
+      box-shadow: var(--shadow);
+    }
+
+    .price-amount {
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 3vw, 36px);
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      margin: 8px 0 4px;
+    }
+
+    .price-cadence {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .pricing-features {
+      margin: 0 0 24px;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pricing-features li {
+      position: relative;
+      padding-left: 22px;
+      font-size: 14.5px;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+
+    .pricing-features li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: var(--accent-bright);
+      font-weight: 700;
+    }
+
+    .pricing-footnote {
+      margin-top: 20px;
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .pricing-footnote strong {
+      color: var(--text-soft);
+    }
+
+    /* FAQ */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .faq-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    .faq-item h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .faq-item p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* Bottom CTA */
+    .cta-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(17, 26, 46, 0.95) 60%);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 40px 36px;
+      text-align: center;
+    }
+
+    .cta-banner h2 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .cta-banner p {
+      margin: 0 auto 24px;
+      max-width: 640px;
+      color: var(--text-soft);
+      font-size: 16px;
+    }
+
+    .cta-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 44px;
+      margin-top: 32px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: var(--text-soft);
+    }
+
+    .print-only-header {
+      display: none;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .brand-sub {
+        display: none;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid,
+      .advisor-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .grid-3,
+      .timeline {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      section {
+        padding: 52px 0;
+      }
+
+      .hero {
+        padding: 40px 0 32px;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .grid-2,
+      .faq-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cta-banner {
+        padding: 28px 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .hero-pill {
+        font-size: 11px;
+        line-height: 1.4;
+      }
+
+      .btn {
+        white-space: normal;
+        text-align: center;
+      }
+
+      .chart-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-actions .btn,
+      .cta-actions .btn {
+        width: 100%;
+      }
+    }
+
+    /* Native Print / PDF One-Pager Support (Cmd + P) */
+    @media print {
+      @page {
+        margin: 12mm 14mm;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #0f172a !important;
+        font-size: 9.5pt !important;
+        line-height: 1.45 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .site-nav,
+      .no-print,
+      .hero-actions,
+      .cta-actions,
+      .btn {
+        display: none !important;
+      }
+
+      .section-eyebrow,
+      .section-title,
+      .section-lead {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+
+      .print-only-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 6px;
+        margin-bottom: 14px;
+        font-size: 9pt;
+        color: #334155;
+      }
+
+      .print-only-header strong {
+        color: #0f172a;
+        font-size: 11pt;
+      }
+
+      .container {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+
+      section {
+        padding: 14px 0 !important;
+      }
+
+      .hero {
+        padding: 6px 0 12px !important;
+      }
+
+      .hero-grid {
+        grid-template-columns: 1.1fr 0.9fr !important;
+        gap: 18px !important;
+      }
+
+      .hero-pill {
+        background: #ecfdf5 !important;
+        color: #047857 !important;
+        border-color: #a7f3d0 !important;
+        margin-bottom: 8px !important;
+        font-size: 8pt !important;
+      }
+
+      .hero h1 {
+        font-size: 19pt !important;
+        color: #0f172a !important;
+        margin-bottom: 8px !important;
+      }
+
+      .hero h1 .highlight,
+      .section-eyebrow,
+      .metric-value,
+      .deliverable-num,
+      .timeline-days,
+      .bio-title {
+        color: #047857 !important;
+      }
+
+      .hero-subtitle,
+      .hero-desc,
+      .section-lead,
+      .card p,
+      .timeline-step p,
+      .bio-list li,
+      .paper-note,
+      .faq-item p,
+      .metric-sub,
+      .chart-footnote,
+      .price-cadence,
+      .pricing-footnote,
+      .site-footer,
+      .cta-banner p {
+        color: #334155 !important;
+      }
+
+      .section-title {
+        font-size: 14pt !important;
+        color: #0f172a !important;
+        margin-bottom: 6px !important;
+      }
+
+      .section-lead {
+        margin-bottom: 12px !important;
+        font-size: 9.5pt !important;
+      }
+
+      .metrics-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 8px !important;
+      }
+
+      .grid-3,
+      .timeline {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 10px !important;
+      }
+
+      .grid-2,
+      .faq-grid,
+      .advisor-layout {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
+      }
+
+      .chart-card,
+      .metric-card,
+      .card,
+      .timeline-step,
+      .bio-list li,
+      .papers-box,
+      .pricing-card,
+      .pricing-card.featured,
+      .faq-item,
+      .cta-banner,
+      .pricing-footnote {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        padding: 12px !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      .pricing-card.featured,
+      .cta-banner {
+        border: 1.5px solid #047857 !important;
+      }
+
+      .timeline-step {
+        border-top: 2.5px solid #047857 !important;
+      }
+
+      .card h3,
+      .timeline-step h3,
+      .papers-head h3,
+      .paper-title,
+      .faq-item h3,
+      .price-amount,
+      .metric-label,
+      .chart-title,
+      .cta-banner h2,
+      strong {
+        color: #0f172a !important;
+      }
+
+      .card-list li,
+      .pricing-features li {
+        color: #1e293b !important;
+        font-size: 9pt !important;
+      }
+
+      .badge-warn {
+        background: #fef3c7 !important;
+        color: #92400e !important;
+        border-color: #fcd34d !important;
+      }
+
+      .badge-accent,
+      .chart-tag {
+        background: #ecfdf5 !important;
+        color: #047857 !important;
+        border-color: #a7f3d0 !important;
+      }
+
+      .badge-blue,
+      .paper-venue {
+        background: #eff6ff !important;
+        color: #1d4ed8 !important;
+        border-color: #bfdbfe !important;
+      }
+
+      /* Print-safe SVG palette */
+      .svg-grid { stroke: #e2e8f0 !important; }
+      .svg-axis { stroke: #475569 !important; }
+      .svg-label { fill: #475569 !important; }
+      .svg-label-strong { fill: #0f172a !important; }
+      .svg-label-accent { fill: #047857 !important; }
+      .svg-label-warn { fill: #b45309 !important; }
+      .svg-zone-sweet { fill: #ecfdf5 !important; stroke: #059669 !important; }
+      .svg-zone-bloat { fill: #fffbeb !important; }
+      .svg-curve-main { stroke: #059669 !important; }
+      .svg-curve-bloat { stroke: #64748b !important; }
+      .svg-guide { stroke: #059669 !important; }
+      .svg-dot { fill: #059669 !important; stroke: #ffffff !important; }
+      .svg-callout-box { fill: #f8fafc !important; stroke: #059669 !important; }
+
+      a {
+        color: #047857 !important;
+      }
+
+      .site-footer {
+        margin-top: 10px !important;
+        padding: 10px 0 0 !important;
+        border-top: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Print-only executive header -->
+  <div class="container">
+    <div class="print-only-header">
+      <div><strong>Hengxu He</strong> · Fractional Search, Ranking &amp; RecSys Advisor</div>
+      <div>hehengxu@gmail.com · linkedin.com/in/hengxu-he</div>
+    </div>
+  </div>
+
+  <!-- Top Navigation (hidden in print) -->
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Hengxu He</span>
+        <span class="brand-sub">Fractional Search &amp; RecSys Advisor</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#stalls">Why It Stalls</a></li>
+          <li><a href="#deliverables">Deliverables</a></li>
+          <li><a href="#process">14-Day Process</a></li>
+          <li><a href="#credentials">Credentials</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+      <!--
+        ASYNC INTAKE FORM / CALENDLY REPLACEMENT NOTE:
+        Currently pre-filled with a zero-call written triage email. You can optionally replace this mailto: href
+        with a Tally / Typeform / Google Form async intake URL (or Calendly if you ever add optional calls)
+        and add target="_blank" rel="noopener noreferrer".
+      -->
+      <a class="btn btn-primary btn-sm" href="mailto:hehengxu@gmail.com?subject=Free%20Written%20Search%20%26%20RecSys%20Architecture%20Triage&amp;body=Hi%20Hengxu%2C%0A%0AWe%20would%20like%20to%20request%20a%20free%201-page%20Written%20Architecture%20Triage%20for%20our%20platform.%0A%0ACompany%20%2F%20Product%3A%0ACurrent%20active%20user%20scale%3A%0ASurfaces%20in%20scope%20(Search%2C%20Home%20Feed%2C%20Item-to-Item%2C%20Pricing)%3A%0ABiggest%20ranking%20%2F%20conversion%20bottleneck%3A%0ACurrent%20team%20size%20%26%20stack%3A">
+        Request Written Triage
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-pill">SERIES A–C PLATFORMS · 50K–5M ACTIVE USERS</div>
+          <h1>
+            Unlock <span class="highlight">80%</span> of Your Search &amp; Ranking Upside—With <span class="highlight">20%</span> of the Engineering Complexity.
+          </h1>
+          <p class="hero-subtitle">
+            The 2-Week Search &amp; RecSys Architecture Audit Sprint for Series A–C Marketplaces, E-Commerce &amp; Content Platforms (50K–5M Users).
+          </p>
+          <p class="hero-desc">
+            Stop guessing which model, vector database, or ranking tweak will actually move conversion—and don't burn 6 months of runway over-engineering FAANG infrastructure you don't need yet. In 14 days, get a battle-tested diagnostic, immediate bleed-stoppers, and a right-sized 90-day roadmap from a former <strong>Alibaba &amp; ByteDance Ranking Tech Lead</strong> and <strong>ACM SIGIR / IEEE ICDE Author</strong>.
+          </p>
+          <div class="hero-actions">
+            <!--
+              ASYNC INTAKE FORM / CALENDLY REPLACEMENT NOTE:
+              Replace this mailto: href with your Tally / Typeform / Google Form async intake link (or optional Calendly link)
+              when live, and include target="_blank" rel="noopener noreferrer".
+            -->
+            <a class="btn btn-primary" href="mailto:hehengxu@gmail.com?subject=Free%20Written%20Search%20%26%20RecSys%20Architecture%20Triage&amp;body=Hi%20Hengxu%2C%0A%0AWe%20are%20interested%20in%20the%202-Week%20Search%20%26%20RecSys%20Architecture%20Audit%20Sprint%20and%20would%20like%20a%20free%201-page%20Written%20Architecture%20Triage.%0A%0ACompany%20%2F%20Product%3A%0ACurrent%20active%20user%20scale%3A%0ASurfaces%20in%20scope%20(Search%2C%20Home%20Feed%2C%20Item-to-Item%2C%20Pricing)%3A%0ABiggest%20bottleneck%20today%3A%0ATeam%20size%20%26%20current%20stack%3A">
+              Request a Free Written Architecture Triage
+            </a>
+            <button type="button" class="btn btn-secondary no-print" onclick="window.print()">
+              Export PDF One-Pager
+            </button>
+          </div>
+          <div class="hero-meta">
+            <span><i class="meta-dot" aria-hidden="true"></i>Fixed Price: $3,500–$4,500</span>
+            <span><i class="meta-dot" aria-hidden="true"></i>100% Async · Zero Mandatory Calls</span>
+            <span><i class="meta-dot" aria-hidden="true"></i>Mutual NDA Included</span>
+          </div>
+        </div>
+
+        <!-- Inline Vector SVG: Right-Sized Engineering 20/80 Pareto Curve -->
+        <div class="chart-card" aria-label="Right-Sized Engineering 20/80 Pareto Upside Curve">
+          <div class="chart-header">
+            <span class="chart-title">Right-Sized Engineering Curve</span>
+            <span class="chart-tag">20% Complexity → 80% Upside</span>
+          </div>
+          <svg class="pareto-svg" viewBox="0 0 480 300" role="img" aria-labelledby="pareto-svg-title pareto-svg-desc">
+            <title id="pareto-svg-title">Right-Sized Search and Ranking Engineering 20/80 Pareto Curve</title>
+            <desc id="pareto-svg-desc">Chart showing how 20 percent of architectural complexity captures 80 percent of conversion, retention, and margin upside, whereas FAANG-scale infrastructure bloat yields diminishing returns.</desc>
+
+            <!-- Background Zones -->
+            <rect class="svg-zone-sweet" x="104" y="34" width="96" height="206" rx="6" />
+            <rect class="svg-zone-bloat" x="268" y="34" width="184" height="206" rx="6" />
+
+            <!-- Horizontal Grid Lines -->
+            <line class="svg-grid" x1="58" y1="54" x2="452" y2="54" />
+            <line class="svg-grid" x1="58" y1="88" x2="452" y2="88" />
+            <line class="svg-grid" x1="58" y1="140" x2="452" y2="140" />
+            <line class="svg-grid" x1="58" y1="192" x2="452" y2="192" />
+
+            <!-- Axes -->
+            <line class="svg-axis" x1="58" y1="30" x2="58" y2="240" />
+            <line class="svg-axis" x1="58" y1="240" x2="456" y2="240" />
+
+            <!-- Y-Axis Labels -->
+            <text class="svg-label" x="50" y="58" text-anchor="end">100%</text>
+            <text class="svg-label-accent" x="50" y="92" text-anchor="end">80%</text>
+            <text class="svg-label" x="50" y="144" text-anchor="end">50%</text>
+            <text class="svg-label" x="50" y="243" text-anchor="end">0%</text>
+            <text class="svg-label" x="15" y="138" text-anchor="middle" transform="rotate(-90 15 138)">Conversion, Retention &amp; Margin Upside</text>
+
+            <!-- X-Axis Labels -->
+            <text class="svg-label" x="58" y="258" text-anchor="middle">0%</text>
+            <text class="svg-label-accent" x="150" y="258" text-anchor="middle">20%</text>
+            <text class="svg-label" x="302" y="258" text-anchor="middle">60%</text>
+            <text class="svg-label" x="444" y="258" text-anchor="middle">100%</text>
+            <text class="svg-label" x="256" y="282" text-anchor="middle">Engineering Complexity &amp; Infrastructure Overhead</text>
+
+            <!-- Guide Lines to 20/80 Sweet Spot -->
+            <line class="svg-guide" x1="58" y1="88" x2="150" y2="88" />
+            <line class="svg-guide" x1="150" y1="88" x2="150" y2="240" />
+
+            <!-- Pareto Curve: Steep Right-Sized Gain (0 -> 20%) + Diminishing Bloat Tail (20% -> 100%) -->
+            <path class="svg-curve-main" d="M 58 236 C 78 220, 98 128, 150 88" />
+            <path class="svg-curve-bloat" d="M 150 88 C 204 64, 304 57, 444 54" />
+
+            <!-- Sweet Spot Point -->
+            <circle class="svg-dot-ring" cx="150" cy="88" r="11" />
+            <circle class="svg-dot" cx="150" cy="88" r="5" />
+
+            <!-- Zone Annotations (non-overlapping) -->
+            <text class="svg-label" x="80" y="218" text-anchor="middle">Rules</text>
+            <text class="svg-label" x="80" y="230" text-anchor="middle">Only</text>
+
+            <rect class="svg-callout-box" x="108" y="154" width="152" height="44" rx="6" />
+            <text class="svg-label-accent" x="118" y="172">RIGHT-SIZED ZONE</text>
+            <text class="svg-label" x="118" y="188">Recall + lean ranker</text>
+
+            <text class="svg-label-warn" x="360" y="96" text-anchor="middle">FAANG-Scale Infra Bloat</text>
+            <text class="svg-label" x="360" y="114" text-anchor="middle">6–9 mo runway burned</text>
+            <text class="svg-label" x="360" y="129" text-anchor="middle">for marginal &lt;20% lift</text>
+          </svg>
+          <p class="chart-footnote">
+            Built for lean 1–4 engineer teams: skip premature streaming feature stores and capture the steep part of the ranking ROI curve first.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Core Quantified Proof Metrics -->
+    <section class="metrics-strip" aria-label="Verified production impact metrics">
+      <div class="container">
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-value">+70%</div>
+            <div class="metric-label">Attributed GMV Share</div>
+            <div class="metric-sub">+60% IPV/UV &amp; -80% R&amp;D iteration cost across 6 Southeast Asian markets (Lazada)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">+100%+</div>
+            <div class="metric-label">Cross-Category Penetration</div>
+            <div class="metric-sub">+10%+ platform-wide retail lift via decoupled sparse-data ranking (&lt;10% sample volume)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">+10%</div>
+            <div class="metric-label">Gross Profit Uplift</div>
+            <div class="metric-sub">+3% total order volume via joint traffic-and-incentive &amp; monotonic pricing models</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">13+ Yrs</div>
+            <div class="metric-label">Hyperscale &amp; 6 Papers</div>
+            <div class="metric-sub">Alibaba &amp; ByteDance Tech Lead (up to 14 ML engineers) · SIGIR, ICDE, CIKM (100+ citations)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why Mid-Stage Search & Personalization Stalls -->
+    <section id="stalls">
+      <div class="container">
+        <div class="section-eyebrow">The Series A–C Bottleneck</div>
+        <h2 class="section-title">Why Mid-Stage Search &amp; Personalization Stalls</h2>
+        <p class="section-lead">
+          At 50K to 5M active users, your data volume is too rich for manual rules—but your engineering team is too lean for sprawling ML pipelines. Most Series A–C teams lose momentum to three silent killers:
+        </p>
+        <div class="grid-3">
+          <article class="card">
+            <span class="card-badge badge-warn">Trap 01 · Metric Decay</span>
+            <h3>Objective Misalignment</h3>
+            <p>
+              Optimizing for raw clicks (CTR) instead of net conversion, gross margin, or repeat retention—training models to promote low-margin clickbait or cannibalize organic checkout.
+            </p>
+          </article>
+          <article class="card">
+            <span class="card-badge badge-warn">Trap 02 · Runway Burn</span>
+            <h3>Premature Infrastructure Bloat</h3>
+            <p>
+              Spinning up complex streaming feature stores, multi-stage deep retrieval, or heavy LLM re-rankers when clean candidate generation, calibrated gradient-boosted or lightweight neural rankers, and proper negative sampling would ship in two weeks and win by double digits.
+            </p>
+          </article>
+          <article class="card">
+            <span class="card-badge badge-warn">Trap 03 · Supply Starvation</span>
+            <h3>Signal Starvation &amp; Cold-Start Blindness</h3>
+            <p>
+              Mixing sparse new categories or long-tail inventory into dominant-category models, starving high-margin supply of impressions and breaking A/B test sensitivity.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- What You Get at the End of 14 Days -->
+    <section id="deliverables">
+      <div class="container">
+        <div class="section-eyebrow">Concrete Engineering Artifacts</div>
+        <h2 class="section-title">What You Get at the End of 14 Days</h2>
+        <p class="section-lead">
+          No generic strategy slides. Every deliverable is grounded in your actual telemetry schemas, retrieval/ranking logic, offline logs, and team bandwidth.
+        </p>
+        <div class="grid-3">
+          <article class="card">
+            <div class="deliverable-num">DELIVERABLE 01</div>
+            <h3>End-to-End Architecture &amp; Signal Diagnostic Report</h3>
+            <p>
+              A candid, code- and data-grounded evaluation covering event telemetry, candidate retrieval, feature leakage/skew, ranking objectives, cold-start handling, and A/B test validity.
+            </p>
+            <ul class="card-list">
+              <li>Training-serving skew &amp; logging audit</li>
+              <li>Recall cutoff &amp; funnel drop-off diagnosis</li>
+              <li>A/B test guardrail &amp; metric validity review</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="deliverable-num">DELIVERABLE 02</div>
+            <h3>The "Stop-the-Bleed" Quick-Win Checklist</h3>
+            <p>
+              3 to 5 high-leverage, low-effort fixes—shippable in 1–2 sprints—ranked strictly by expected GMV, conversion, or retention impact per engineering day.
+            </p>
+            <ul class="card-list">
+              <li>De-biasing position &amp; exposure logs</li>
+              <li>Calibrating multi-objective &amp; margin weights</li>
+              <li>Simplifying brittle business-rule overrides</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="deliverable-num">DELIVERABLE 03</div>
+            <h3>Right-Sized 90-Day Ranking &amp; Hiring Roadmap</h3>
+            <p>
+              A concrete quarter-long execution blueprint tailored to your exact team size (even if you only have 1–3 backend/ML engineers), backed by 7 days of async written Q&amp;A with your engineering leadership.
+            </p>
+            <ul class="card-list">
+              <li>What to build, what to buy, what <em>not</em> to build yet</li>
+              <li>Milestone sequence tied to measurable KPIs</li>
+              <li>7-day async written Q&amp;A in Docs, Slack, or Email</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How the 2-Week Sprint Works -->
+    <section id="process">
+      <div class="container">
+        <div class="section-eyebrow">100% Async · Written-First Execution</div>
+        <h2 class="section-title">How the 2-Week Sprint Works</h2>
+        <p class="section-lead">
+          Designed for busy US, EU, and APAC engineering leaders: <strong>zero mandatory meetings</strong> across the entire 14-day engagement—just structured async intake, deep written RFCs, and direct written Q&amp;A.
+        </p>
+        <div class="timeline">
+          <div class="timeline-step">
+            <div class="timeline-days">Days 1–3 · Phase 1</div>
+            <h3>Written Intake &amp; Telemetry Review</h3>
+            <p>
+              10-minute structured written intake brief from CTO/Tech Lead; async review of current architecture docs, ranking logic, sample event schemas, and offline/online metrics (under mutual NDA).
+            </p>
+          </div>
+          <div class="timeline-step">
+            <div class="timeline-days">Days 4–9 · Phase 2</div>
+            <h3>Deep-Dive Pipeline &amp; Failure-Mode Audit</h3>
+            <p>
+              Bottleneck analysis across candidate recall, feature effectiveness, cold-start/sparsity behavior, business-rule overrides, and experimentation guardrails.
+            </p>
+          </div>
+          <div class="timeline-step">
+            <div class="timeline-days">Days 10–14 · Phase 3</div>
+            <h3>Written Handoff &amp; 7-Day Async Q&amp;A</h3>
+            <p>
+              Delivery of the written Audit Report, Quick-Win Checklist, and 90-Day Roadmap, followed by 7 days of thorough async written Q&amp;A in your shared doc, Slack, or email.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Who Conducts Your Audit -->
+    <section id="credentials">
+      <div class="container">
+        <div class="section-eyebrow">Advisor Track Record</div>
+        <h2 class="section-title">Who Conducts Your Audit</h2>
+        <p class="section-lead">
+          <strong>Hengxu He</strong> — Fractional Search, Ranking &amp; RecSys Advisor. Hyperscale battle scars combined with peer-reviewed rigor and startup pragmatism.
+        </p>
+        <div class="advisor-layout">
+          <ul class="bio-list">
+            <li>
+              <span class="bio-title">13+ Years of Production Scale</span>
+              Former Ranking &amp; Growth ML Tech Lead at <strong>ByteDance</strong> (hundreds-of-millions-DAU mixed live/short-video feeds) and <strong>Alibaba Group</strong> (Lazada Singapore, Ele.me, Fliggy) and Trip.com Group, leading teams of up to <strong>14 ML engineers</strong> across multi-country e-commerce, hyperlocal delivery marketplaces, OTA, and content feeds.
+            </li>
+            <li>
+              <span class="bio-title">Proven Commercial Pragmatism</span>
+              Built 0-to-1 cross-border ranking systems in Singapore driving <strong>+60% IPV/UV</strong> and <strong>+70% attributed GMV share while cutting R&amp;D iteration costs by 80%</strong>; re-architected multi-format homepage ranking (<strong>+10%+ IPV, +5%+ net GMV, +2.5% app-wide net GMV</strong>), decoupled sparse categories (<strong>+100%+ cross-category penetration</strong>), and delivered margin-aware incentive models (<strong>+10% gross profit, +3% order volume</strong>).
+            </li>
+            <li>
+              <span class="bio-title">Peer-Reviewed Technical Rigor &amp; Cross-Border Experience</span>
+              Co-author of <strong>6 research papers (2020–2024)</strong> across ACM SIGIR (&times;2), IEEE ICDE, ACM CIKM (&times;2), and arXiv (<strong>100+ citations</strong>, including <strong>3 Clarivate ESI Top-10%</strong> most-cited Computer Science papers). M.Sc., University of Southampton (UK).
+            </li>
+          </ul>
+
+          <aside class="papers-box" aria-label="Selected peer-reviewed publications">
+            <div class="papers-head">
+              <h3>Selected Peer-Reviewed Research</h3>
+              <span class="badge-blue card-badge" style="margin-bottom:0;">6 Papers · 100+ Citations</span>
+            </div>
+
+            <div class="paper-item">
+              <span class="paper-venue">ACM SIGIR 2020 · DHAN</span>
+              <div class="paper-title">Deep Interest with Hierarchical Attention Network for Click-Through Rate Prediction</div>
+              <div class="paper-note">Category-level hierarchical interest aggregation for sparse user sequences; Lazada's inaugural SIGIR main-track publication.</div>
+            </div>
+
+            <div class="paper-item">
+              <span class="paper-venue">IEEE ICDE 2023 · BASM</span>
+              <div class="paper-title">BASM: A Bottom-up Adaptive Spatiotemporal Model for Online Food Ordering Service</div>
+              <div class="paper-note">Production spatiotemporal ranking architecture validated on tens-of-millions-DAU hyperlocal delivery traffic.</div>
+            </div>
+
+            <div class="paper-item">
+              <span class="paper-venue">ACM SIGIR 2023</span>
+              <div class="paper-title">Exploring the Spatiotemporal Features of Online Food Recommendation Service</div>
+              <div class="paper-note">Empirical study of location-time interaction features driving net GMV and conversion efficiency in LBS marketplaces.</div>
+            </div>
+
+            <div class="paper-item">
+              <span class="paper-venue">ACM CIKM (&times;2) &amp; arXiv 2024</span>
+              <div class="paper-title">Group Recommendation &amp; Spatiotemporal Monotonic Marketing Optimization</div>
+              <div class="paper-note">Includes 3 Clarivate ESI Top-10% most-cited CS papers covering sparse-signal modeling and monotonic pricing/incentives.</div>
+            </div>
+
+            <div class="scholar-footer">
+              <span>Full publication list &amp; citation metrics:</span>
+              <a href="https://scholar.google.com/citations?user=z0_BEOSAAAAJ" target="_blank" rel="noopener noreferrer">
+                View Google Scholar Profile ↗
+              </a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transparent Dual-Track Pricing -->
+    <section id="pricing">
+      <div class="container">
+        <div class="section-eyebrow">Investment &amp; Flexible Next Steps</div>
+        <h2 class="section-title">Transparent, Fixed-Scope Engagement</h2>
+        <p class="section-lead">
+          Start with a low-friction 2-week diagnostic—no annual headcount approval required—and only continue into fractional advisory if the 90-day roadmap proves clear ROI.
+        </p>
+
+        <div class="grid-2">
+          <!-- Track 1: 2-Week Audit Sprint -->
+          <div class="pricing-card featured">
+            <div>
+              <span class="card-badge badge-accent">Recommended Entry Point</span>
+              <h3 style="margin:0; font-size:21px;">2-Week Search &amp; RecSys Architecture Audit Sprint</h3>
+              <div class="price-amount">$3,500–$4,500</div>
+              <div class="price-cadence">Fixed one-time fee · Scoped upfront by number of surfaces</div>
+              <ul class="pricing-features">
+                <li>Covers Search, Home Feed, Item-to-Item, or Promotional Pricing</li>
+                <li>End-to-End Architecture &amp; Signal Diagnostic Report</li>
+                <li>3–5 "Stop-the-Bleed" Quick Wins shippable in 1–2 sprints</li>
+                <li>Right-Sized 90-Day Ranking &amp; Hiring Roadmap</li>
+                <li>7 days of async written Q&amp;A with your engineering leadership</li>
+                <li>100% async · Zero mandatory calls · Mutual NDA &amp; US/EU invoicing</li>
+              </ul>
+            </div>
+            <!--
+              ASYNC INTAKE FORM / CALENDLY REPLACEMENT NOTE:
+              Replace mailto: href with your Tally / Typeform / Google Form intake URL when ready.
+            -->
+            <a class="btn btn-primary" href="mailto:hehengxu@gmail.com?subject=Scope%20a%202-Week%20Search%20%26%20RecSys%20Audit%20Sprint&amp;body=Hi%20Hengxu%2C%0A%0AWe%20would%20like%20to%20request%20a%20free%20Written%20Triage%20and%20scope%20a%202-Week%20Search%20%26%20RecSys%20Architecture%20Audit%20Sprint.%0A%0ASurfaces%20in%20scope%3A%0ACurrent%20monthly%20active%20users%3A%0ABiggest%20ranking%20%2F%20search%20challenge%3A">
+              Request Free Written Triage
+            </a>
+          </div>
+
+          <!-- Track 2: Monthly Fractional Advisor -->
+          <div class="pricing-card">
+            <div>
+              <span class="card-badge badge-blue">Optional Ongoing Partnership</span>
+              <h3 style="margin:0; font-size:21px;">Monthly Fractional Search &amp; RecSys Advisor</h3>
+              <div class="price-amount">$4,000–$10,000<span style="font-size:16px; font-weight:500; color:var(--text-muted);"> / mo</span></div>
+              <div class="price-cadence">4–8 hours / week · Fraction of a $350K+ full-time Staff ML hire</div>
+              <ul class="pricing-features">
+                <li>Seamless transition from your 2-Week Audit into 90-day execution</li>
+                <li>Weekly architecture, PR, feature &amp; A/B experiment reviews</li>
+                <li>Multi-objective, cold-start &amp; margin-aware ranking iteration</li>
+                <li>Hands-on mentorship to level up 1–4 in-house backend/ML engineers</li>
+                <li>Async Slack/RFC/PR feedback + weekly written memo (calls optional)</li>
+                <li>Month-to-month flexibility with transparent milestone tracking</li>
+              </ul>
+            </div>
+            <!--
+              ASYNC INTAKE FORM / CALENDLY REPLACEMENT NOTE:
+              Replace mailto: href with your async intake URL when ready.
+            -->
+            <a class="btn btn-secondary" href="mailto:hehengxu@gmail.com?subject=Fractional%20Search%20%26%20RecSys%20Advisory%20Inquiry&amp;body=Hi%20Hengxu%2C%0A%0AWe%20are%20exploring%20ongoing%20Async%20Fractional%20Search%20%26%20RecSys%20Advisory%20for%20our%20team.%0A%0ACompany%20%2F%20Stage%3A%0AEngineering%20team%20size%3A%0AKey%20goals%20for%20the%20next%202%20quarters%3A">
+              Inquire About Fractional Retainer
+            </a>
+          </div>
+        </div>
+
+        <div class="pricing-footnote">
+          <strong>Need hands-on 0-to-1 baseline delivery?</strong> Dedicated 4–8 week <strong>0-to-1 Architecture / Uplift Sprints ($12,000–$25,000)</strong>—shipping a lightweight production baseline through live A/B handoff—are available for select Series A–C teams.
+        </div>
+      </div>
+    </section>
+
+    <!-- CTO FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="section-eyebrow">CTO FAQ</div>
+        <h2 class="section-title">Common Questions from Engineering Leaders</h2>
+        <div class="faq-grid">
+          <div class="faq-item">
+            <h3>How much of our engineering team's time does the audit take?</h3>
+            <p>
+              Under 2 hours of async effort across the entire 14 days—zero mandatory meetings. You share a short written intake brief plus architecture docs/schemas, and receive RFC-grade written deliverables backed by 7 days of async Q&amp;A.
+            </p>
+          </div>
+          <div class="faq-item">
+            <h3>We only have 1–3 backend or ML engineers—are we too early?</h3>
+            <p>
+              No—50K to 5M active users with a lean team is the exact sweet spot. The biggest wins come from fixing retrieval cutoffs, exposure logging, and ranking objectives before premature infra complexity sets in.
+            </p>
+          </div>
+          <div class="faq-item">
+            <h3>How do you handle NDA, data security, and US/EU contracting?</h3>
+            <p>
+              A standard Mutual NDA is signed before any intake. Audits work from architecture docs, code/config reviews, and anonymized sample schemas—never raw PII. Standard US/EU contractor invoicing is supported (Wise, Deel, Remote, or Stripe).
+            </p>
+          </div>
+          <div class="faq-item">
+            <h3>Why 100% async and written-first across US/EU/APAC time zones?</h3>
+            <p>
+              Zero calendar tennis and higher technical signal. Every bottleneck, trade-off, and PR-level fix is delivered as crisp written RFCs your engineers can review and act on anytime—eliminating time-zone friction across US, EU, and APAC.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA Banner -->
+    <section>
+      <div class="container">
+        <div class="cta-banner">
+          <h2>Ready to Stop Guessing on Search, Ranking &amp; Margin?</h2>
+          <p>
+            Send a 3-minute async brief for a free 1-page Written Architecture Triage within 48 hours. No calendar booking, no sales call—just a candid technical assessment of whether a 2-Week Audit Sprint will unlock measurable conversion or gross-profit upside.
+          </p>
+          <div class="cta-actions">
+            <!--
+              ASYNC INTAKE FORM / CALENDLY REPLACEMENT NOTE:
+              Replace mailto: href with your Tally / Typeform / Google Form intake URL when live
+              and add target="_blank" rel="noopener noreferrer".
+            -->
+            <a class="btn btn-primary" href="mailto:hehengxu@gmail.com?subject=Free%20Written%20Search%20%26%20RecSys%20Architecture%20Triage&amp;body=Hi%20Hengxu%2C%0A%0AI%27d%20like%20to%20request%20a%20free%201-page%20Written%20Architecture%20Triage.%0A%0ACompany%20%2F%20Product%3A%0ACurrent%20user%20scale%3A%0ABiggest%20search%20%2F%20ranking%20bottleneck%3A">
+              Request Free Written Triage
+            </a>
+            <a class="btn btn-secondary" href="https://www.linkedin.com/in/hengxu-he" target="_blank" rel="noopener noreferrer">
+              Connect on LinkedIn ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 Hengxu He · Fractional Search, Ranking &amp; RecSys Advisor · Remote (US, EU &amp; APAC)</div>
+      <div class="footer-links">
+        <a href="mailto:hehengxu@gmail.com">hehengxu@gmail.com</a>
+        <a href="https://www.linkedin.com/in/hengxu-he" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+        <a href="https://scholar.google.com/citations?user=z0_BEOSAAAAJ" target="_blank" rel="noopener noreferrer">Google Scholar ↗</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
