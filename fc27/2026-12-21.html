@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>FC 27 PS5 每日量化作战面板 · 2026-12-21</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1525;
+      --surface-2: #131d33;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #f43f5e;
+      --blue: #38bdf8;
+      --violet: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 48px;
+      background:
+        radial-gradient(900px circle at 10% -5%, rgba(16, 185, 129, 0.11), transparent 55%),
+        radial-gradient(760px circle at 95% 0%, rgba(56, 189, 248, 0.10), transparent 55%),
+        var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .strong { font-weight: 700; }
+    .up { color: #34d399; }
+    .down { color: #fb7185; }
+    .accent { color: #38bdf8; }
+
+    .card {
+      background: linear-gradient(180deg, rgba(19, 29, 51, 0.85), rgba(14, 21, 37, 0.94));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+    }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(640px circle at 0% 0%, rgba(16, 185, 129, 0.14), transparent 58%),
+        radial-gradient(520px circle at 100% 0%, rgba(56, 189, 248, 0.12), transparent 55%),
+        var(--surface);
+    }
+    .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .sig-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1px solid;
+    }
+    .sig-green { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
+    .sig-yellow { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
+    .sig-red { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.4); color: #fb7185; }
+    .mode-badge {
+      font-size: 11.5px; padding: 4px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.32); color: #7dd3fc;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+    .hero-sub { margin: 0; font-size: 13.5px; color: #cbd5e1; max-width: 720px; }
+
+    .equity-box {
+      min-width: 220px; background: rgba(7, 11, 20, 0.65); border: 1px solid var(--border-strong);
+      border-radius: 14px; padding: 14px 16px; text-align: right;
+    }
+    .equity-val { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; }
+    .progress-track {
+      height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.18);
+      overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #38bdf8);
+      width: 35.9%;
+    }
+
+    .countdown-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 10px; font-size: 12px; border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.55);
+    }
+    .pill-warning .pill-v { color: #fbbf24; }
+    .pill-success .pill-v { color: #34d399; }
+    .pill-danger .pill-v { color: #fb7185; }
+    .pill-k { color: var(--muted); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+    .kpi {
+      background: rgba(7, 11, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 13px; padding: 13px 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .kpi-num { font-size: 19px; font-weight: 800; margin: 5px 0 3px; }
+    .kpi-foot { font-size: 11.5px; color: var(--muted); }
+
+    .sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+    h2 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .sec-sub { font-size: 12px; color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600;
+      padding: 9px 10px; border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+    }
+    td { padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.04); }
+
+    .ovr-badge {
+      display: inline-block; font-family: var(--mono); font-weight: 800; font-size: 12px;
+      padding: 2px 8px; border-radius: 7px; background: rgba(56, 189, 248, 0.14); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .ovr-88 { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.35); }
+    .ovr-87 { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .ovr-86 { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+
+    .tag { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid; }
+    .tag-buy { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.38); color: #34d399; }
+    .tag-hold { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.38); color: #fbbf24; }
+    .tag-skip { background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.25); color: #94a3b8; }
+    .tag-sell { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.38); color: #fb7185; }
+
+    .two-col { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    .chem-svg { width: 100%; height: auto; display: block; }
+    .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+
+    .todo-list { display: flex; flex-direction: column; gap: 10px; }
+    .todo-item {
+      display: flex; align-items: flex-start; gap: 11px; cursor: pointer;
+      padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.5); transition: border-color .15s, opacity .15s;
+    }
+    .todo-item:hover { border-color: rgba(56, 189, 248, 0.38); }
+    .todo-item.is-done { opacity: 0.55; }
+    .todo-item.is-done .todo-title { text-decoration: line-through; }
+    .todo-cb { margin-top: 3px; width: 16px; height: 16px; accent-color: #10b981; cursor: pointer; flex-shrink: 0; }
+    .todo-body { flex: 1; min-width: 0; }
+    .todo-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+    .todo-title { font-weight: 700; font-size: 13.5px; }
+    .todo-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; }
+    .todo-desc { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+
+    .missing-group { margin-bottom: 14px; }
+    .missing-group:last-child { margin-bottom: 0; }
+    .missing-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .player-chip {
+      appearance: none; border: 1px solid var(--border-strong); background: rgba(7, 11, 20, 0.65);
+      color: var(--fg); border-radius: 9px; padding: 5px 10px; font-size: 12.5px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: all .15s;
+    }
+    .player-chip:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+    .player-chip.copied { border-color: #10b981; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .copy-hint { font-size: 10px; color: var(--muted); }
+
+    .calc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong);
+      background: rgba(7, 11, 20, 0.78); color: var(--fg); font-family: var(--mono); font-size: 14px;
+    }
+    .calc-out {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+      padding: 12px; border-radius: 12px; background: rgba(7, 11, 20, 0.65); border: 1px solid var(--border);
+    }
+    .calc-k { font-size: 11px; color: var(--muted); }
+    .calc-v { font-size: 16px; font-weight: 800; margin-top: 2px; }
+
+    .intel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .intel-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: #cbd5e1; }
+    .intel-badge {
+      flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 7px;
+      background: rgba(167, 139, 250, 0.14); border: 1px solid rgba(167, 139, 250, 0.34); color: #c4b5fd;
+      margin-top: 1px;
+    }
+
+    .road-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .road-card {
+      padding: 14px; border-radius: 13px; border: 1px solid var(--border); background: rgba(7, 11, 20, 0.55);
+    }
+    .road-active { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.08); }
+    .road-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .road-step { font-weight: 700; font-size: 13px; }
+    .road-status { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: rgba(148,163,184,0.16); color: var(--muted); }
+    .road-active .road-status { background: rgba(16, 185, 129, 0.22); color: #34d399; font-weight: 700; }
+    .road-meta { font-size: 12px; color: #7dd3fc; margin-bottom: 6px; }
+    .road-desc { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .slot-bar {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
+      padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px;
+    }
+    .slot-item strong { display: block; color: var(--fg); margin-top: 2px; font-family: var(--mono); }
+
+    footer { text-align: center; font-size: 11.5px; color: #64748b; padding-top: 6px; }
+
+    @media (max-width: 900px) {
+      .kpi-grid, .road-grid, .slot-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid, .road-grid, .calc-grid, .calc-out, .slot-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- HERO -->
+    <section class="card hero">
+      <div class="hero-top">
+        <div style="flex:1; min-width:260px;">
+          <div class="badges">
+            <span class="sig-badge sig-green">🟢 第 1 战主升浪启动（+10%~+16%）· 持货待周二晚–周三收割</span>
+            <span class="mode-badge">PS5 实盘校准版</span>
+            <span class="mono muted small">2026-12-21 周一 · 2026-12-21 08:52 UTC+8 · lunengFC (账本基线 12/20 16:08)</span>
+          </div>
+          <h1>33万传奇三选一引爆普金大涨：88 冲至 8.8K、87 冲至 5.2K，170 张底仓全线浮盈！</h1>
+          <p class="hero-sub">隔夜新上「1 of 3 Base Icon 传奇精选」（331K / 3天2次）+ Marek Hamšík（103.6K）+ Geovany Quenda（28K），88 Oblak 单日飙升 +12.2% 至 8,700–8,900；今日坚决不追高、护好账号额度，专注高价钓鱼与备战明晚 21:00 启动错峰逃顶！</p>
+        </div>
+
+        <div class="equity-box">
+          <div class="small muted">200万 → 600万 战役总权益</div>
+          <div class="equity-val mono up">2,154,000</div>
+          <div class="small mono muted">目标 6,000,000（已完成 35.9%）</div>
+          <div class="progress-track"><div class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="countdown-row"><div class="pill pill-warning"><span class="pill-k">第 1 战逃顶日</span><strong class="pill-v">12/23 周三 · 2 天（明晚21点启动）</strong></div><div class="pill pill-success"><span class="pill-k">第 2 战圣诞深坑</span><strong class="pill-v">12/26 周六 · 5 天</strong></div><div class="pill pill-danger"><span class="pill-k">TOTY 清仓红线</span><strong class="pill-v">01/14 周四 · 24 天</strong></div></div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label"><span>可用纯现金</span><span class="tag tag-buy">后手充足</span></div>
+          <div class="kpi-num mono">942,709</div>
+          <div class="kpi-foot">留作周日插针 + Shadow ≤ 2.5K 子弹</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span>第 1 战建仓成本</span><span class="tag tag-hold">170 张</span></div>
+          <div class="kpi-num mono accent">1,110,000</div>
+          <div class="kpi-foot">86–88 全员低于 12/05 黑五底</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span>Shadow / Hunter 现价</span><span class="tag tag-sell">双卖区禁买</span></div>
+          <div class="kpi-num mono down">4,500 / 3,900</div>
+          <div class="kpi-foot">买区触发线：Shadow ≤ 2,500 · Hunter ≤ 2,000</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span>第 1 战周三目标</span><span class="tag tag-buy">12/23 逃顶</span></div>
+          <div class="kpi-num mono up">2,500,000+</div>
+          <div class="kpi-foot">预计本波净赚 +45万 ~ +55万</div>
+        </div>
+      </div>
+
+      <div class="slot-bar">
+        <div class="slot-item"><span class="muted">货架（Transfer List）</span><strong>100 / 100（95 挂卖 + 5 张 88 待挂 · 基线 12/20）</strong></div>
+        <div class="slot-item"><span class="muted">目标区（Targets）</span><strong>44 / 50（44 已拍得 · 剩 6 格）</strong></div>
+        <div class="slot-item"><span class="muted">未分配堆（Unassigned）</span><strong class="up">0（完全不锁开包）</strong></div>
+        <div class="slot-item"><span class="muted">俱乐部白洞（86–88）</span><strong>26 张（88×14 大满贯 · 87×10 · 86×2）</strong></div>
+      </div>
+    </section>
+
+    <!-- FODDER VALUATION MATRIX -->
+    <section class="card">
+      <div class="sec-head">
+        <h2>📊 FC 27 Item Score 献祭卡实时估值矩阵（PS5 常驻成交簇校准）</h2>
+        <span class="sec-sub">93 天回测铁律：周六全周最低（-4.32%）→ 周三全周最高（+5.11%），按每千分成本优选 86 / 87 / 88</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>评分</th>
+              <th>12/17 泡沫顶</th>
+              <th>实盘常驻一口价</th>
+              <th>竞拍成交区</th>
+              <th>48h 跌幅</th>
+              <th>每千分成本</th>
+              <th>买价上限</th>
+              <th>12/23 预期净利</th>
+              <th>决策</th>
+            </tr>
+          </thead>
+          <tbody>
+            
+        <tr>
+          <td><span class="ovr-badge ovr-86">86</span></td>
+          <td class="mono muted">5,900</td>
+          <td class="mono strong">3,800 – 3,900（Bruno +16.1% / Bastoni 3.8K）</td>
+          <td class="mono accent">3,500 – 3,900（近24h成交簇）</td>
+          <td class="mono down">-34%</td>
+          <td class="mono">854 – 951 🥇</td>
+          <td class="mono">已涨超买线（≤2,900 漏单除外）</td>
+          <td class="mono up">持仓已浮盈 +24%</td>
+          <td><span class="tag tag-hold">只收钓鱼·不追高</span></td>
+        </tr>
+        <tr>
+          <td><span class="ovr-badge ovr-87">87</span></td>
+          <td class="mono muted">8,000</td>
+          <td class="mono strong">5,100 – 5,500（Marquinhos +4.5% 站稳 5.1–5.2K）</td>
+          <td class="mono accent">5,100 – 5,500（近24h成交簇）</td>
+          <td class="mono down">-34%</td>
+          <td class="mono">879 – 948 🥇</td>
+          <td class="mono">已涨超买线（停手不追）</td>
+          <td class="mono up">持仓已浮盈 +13%</td>
+          <td><span class="tag tag-hold">已持53张·坐等收割</span></td>
+        </tr>
+        <tr>
+          <td><span class="ovr-badge ovr-88">88</span></td>
+          <td class="mono muted">13,000</td>
+          <td class="mono strong">8,700 – 8,900（Oblak +12.2% 领涨）</td>
+          <td class="mono accent">8,500 – 8,800（近24h成交簇）</td>
+          <td class="mono down">-32%</td>
+          <td class="mono">1,024 – 1,072</td>
+          <td class="mono">已囤98张满贯·严禁追买</td>
+          <td class="mono up">持仓已浮盈 +15%</td>
+          <td><span class="tag tag-hold">主升浪开启·备战出货</span></td>
+        </tr>
+        <tr>
+          <td><span class="ovr-badge ovr-89">89</span></td>
+          <td class="mono muted">19,750</td>
+          <td class="mono strong">13,500（Gabriel 成交簇 13.25K–13.75K）</td>
+          <td class="mono accent">12,250 – 13,250</td>
+          <td class="mono down">-32%</td>
+          <td class="mono">1,205 – 1,250（最贵）</td>
+          <td class="mono">不买（性价比劣于86-88）</td>
+          <td class="mono up">观望</td>
+          <td><span class="tag tag-skip">性价比偏弱</span></td>
+        </tr>
+        <tr>
+          <td><span class="ovr-badge ovr-90">90</span></td>
+          <td class="mono muted">26,000</td>
+          <td class="mono strong">17,500 – 19,000（Bonmatí · 周黑地板 13.5K–13.75K）</td>
+          <td class="mono accent">16,000 – 17,500</td>
+          <td class="mono down">-31%</td>
+          <td class="mono">偏贵</td>
+          <td class="mono">周黑被8,775无限SBC压顶·不买</td>
+          <td class="mono up">观望</td>
+          <td><span class="tag tag-skip">暂不参与</span></td>
+        </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TWO COL: TODO CHECKLIST + CHEM TREND & TAX CALC -->
+    <section class="two-col">
+      <div class="card">
+        <div class="sec-head">
+          <h2>✅ 今日 / 明早作战清单（可勾选自动保存）</h2>
+          <span class="sec-sub">零熬夜 · 纯手动护号 · 15–20 张歇 1 分钟防软 ban</span>
+        </div>
+        <div class="todo-list">
+        <label class="todo-item" data-id="d1221_1">
+          <input type="checkbox" class="todo-cb" data-id="d1221_1"  />
+          <div class="todo-body">
+            <div class="todo-head">
+              <span class="todo-title">网页端 Web App 继续彻底停买休息，改用手机 Companion / PS5 管货架</span>
+              <span class="todo-tag">护号第一</span>
+            </div>
+            <p class="todo-desc">昨天 Web App 已贴近 24 小时交易上限！今天尽量不在网页端点击买入/出价，彻底把网页额度留给明晚（12/22）与周三（12/23）大清仓。</p>
+          </div>
+        </label>
+        <label class="todo-item" data-id="d1221_2">
+          <input type="checkbox" class="todo-cb" data-id="d1221_2"  />
+          <div class="todo-body">
+            <div class="todo-head">
+              <span class="todo-title">通过手机 Companion / 主机把货架挂满 100/100（适度抬高钓鱼线）</span>
+              <span class="todo-tag">上架收菜</span>
+            </div>
+            <p class="todo-desc">补挂那 5 张 88 闲置卡，并清点昨晚高价成交单（若有成交直接拿目标区 44 张卡顶上货架）。当前 88 已涨到 8.8K，钓鱼单建议用 3h/6h 周期挂 10,750/11,250（减少点按次数护号）。</p>
+          </div>
+        </label>
+        <label class="todo-item" data-id="d1221_3">
+          <input type="checkbox" class="todo-cb" data-id="d1221_3"  />
+          <div class="todo-body">
+            <div class="todo-head">
+              <span class="todo-title">86/87/88 全部停手不追高！94.3 万现金只等「Shadow ≤2,500」大坑</span>
+              <span class="todo-tag">纪律锁仓</span>
+            </div>
+            <p class="todo-desc">170 张核心献祭仓已完整坐享主升浪（昨日至今全线 +10%~+16%）；周黑地板 13.5K 被 8,775 无限 SBC 锁死上限也不买，留稳现金过节。</p>
+          </div>
+        </label>
+        <label class="todo-item" data-id="d1221_4">
+          <input type="checkbox" class="todo-cb" data-id="d1221_4"  />
+          <div class="todo-body">
+            <div class="todo-head">
+              <span class="todo-title">有空在 PS5 主机踢 1 场 Squad Battles，帮账号恢复健康权重</span>
+              <span class="todo-tag">主机活跃</span>
+            </div>
+            <p class="todo-desc">纯挂单扫货易被风控盯上，主机正常打 1 场球+领每日游玩奖励（如 Winter Wonderland 任务）能有效平滑账号活跃度。</p>
+          </div>
+        </label>
+        <label class="todo-item" data-id="d1221_5">
+          <input type="checkbox" class="todo-cb" data-id="d1221_5"  />
+          <div class="todo-body">
+            <div class="todo-head">
+              <span class="todo-title">准备 12/22 周二晚 21:00 起分批止盈 170 张，12/23 周三全清避圣诞</span>
+              <span class="todo-tag">倒计时 2 天</span>
+            </div>
+            <p class="todo-desc">明晚欧服黄金时段起，借高流动性每小时错峰出 25–30 张（先清目标区/俱乐部再清货架），目标带着 240万–260万纯现金迎战 12/26 第 2 战圣诞超级深坑！</p>
+          </div>
+        </label></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="card">
+          <div class="sec-head">
+            <h2>📈 Shadow &amp; Hunter PS5 走势监控</h2>
+            <div class="legend">
+              <span><i class="dot" style="background:#38bdf8"></i>Shadow</span>
+              <span><i class="dot" style="background:#f59e0b"></i>Hunter</span>
+            </div>
+          </div>
+          
+    <svg viewBox="0 0 760 220" class="chem-svg" role="img" aria-label="Shadow & Hunter PS5 走势图">
+      <line x1="46" y1="173.4" x2="740" y2="173.4" stroke="rgba(148,163,184,0.12)" stroke-width="1" /><text x="38" y="176.9" fill="#64748b" font-size="10" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.5K</text><line x1="46" y1="152.4" x2="740" y2="152.4" stroke="rgba(148,163,184,0.12)" stroke-width="1" /><text x="38" y="155.9" fill="#64748b" font-size="10" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">2.0K</text><line x1="46" y1="131.4" x2="740" y2="131.4" stroke="rgba(148,163,184,0.12)" stroke-width="1" /><text x="38" y="134.9" fill="#64748b" font-size="10" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">2.5K</text><line x1="46" y1="110.4" x2="740" y2="110.4" stroke="rgba(148,163,184,0.12)" stroke-width="1" /><text x="38" y="113.9" fill="#64748b" font-size="10" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">3.0K</text><line x1="46" y1="89.4" x2="740" y2="89.4" stroke="rgba(148,163,184,0.12)" stroke-width="1" /><text x="38" y="92.9" fill="#64748b" font-size="10" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">3.5K</text><line x1="46" y1="68.4" x2="740" y2="68.4" stroke="rgba(148,163,184,0.12)" stroke-width="1" /><text x="38" y="71.9" fill="#64748b" font-size="10" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">4.0K</text><line x1="46" y1="47.4" x2="740" y2="47.4" stroke="rgba(148,163,184,0.12)" stroke-width="1" /><text x="38" y="50.9" fill="#64748b" font-size="10" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">4.5K</text><line x1="46" y1="26.4" x2="740" y2="26.4" stroke="rgba(148,163,184,0.12)" stroke-width="1" /><text x="38" y="29.9" fill="#64748b" font-size="10" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">5.0K</text>
+      <rect x="46" y="18" width="694" height="42.0" fill="rgba(244,63,94,0.07)" /><line x1="46" y1="60.0" x2="740" y2="60.0" stroke="#f43f5e" stroke-dasharray="4 4" stroke-opacity="0.55" /><text x="736" y="56.0" fill="#fb7185" font-size="9.5" text-anchor="end">Shadow 卖区 ≥4.2K</text><rect x="46" y="131.4" width="694" height="54.6" fill="rgba(16,185,129,0.08)" /><line x1="46" y1="131.4" x2="740" y2="131.4" stroke="#10b981" stroke-dasharray="4 4" stroke-opacity="0.6" /><text x="736" y="143.4" fill="#34d399" font-size="9.5" text-anchor="end">Shadow 买区 ≤2.5K / Hunter ≤2.0K</text>
+      <path d="M46.0,118.8 L92.3,76.8 L138.5,102.0 L184.8,68.4 L231.1,110.4 L277.3,47.4 L323.6,60.0 L369.9,51.6 L416.1,43.2 L462.4,47.4 L508.7,64.2 L554.9,43.2 L601.2,30.6 L647.5,26.4 L693.7,26.4 L740.0,47.4" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M46.0,165.0 L92.3,85.2 L138.5,81.0 L184.8,81.0 L231.1,72.6 L277.3,81.0 L323.6,76.8 L369.9,76.8 L416.1,81.0 L462.4,106.2 L508.7,81.0 L554.9,85.2 L601.2,72.6 L647.5,76.8 L693.7,72.6 L740.0,72.6" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+      <circle cx="46.0" cy="118.8" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-11 14:57 | Shadow: 2,800</title></circle><circle cx="46.0" cy="165.0" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-11 14:57 | Hunter: 1,700</title></circle><circle cx="92.3" cy="76.8" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-12 11:05 | Shadow: 3,800</title></circle><circle cx="92.3" cy="85.2" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-12 11:05 | Hunter: 3,600</title></circle><circle cx="138.5" cy="102.0" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-13 10:51 | Shadow: 3,200</title></circle><circle cx="138.5" cy="81.0" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-13 10:51 | Hunter: 3,700</title></circle><circle cx="184.8" cy="68.4" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-13 11:42 | Shadow: 4,000</title></circle><circle cx="184.8" cy="81.0" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-13 11:42 | Hunter: 3,700</title></circle><circle cx="231.1" cy="110.4" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-13 13:02 | Shadow: 3,000</title></circle><circle cx="231.1" cy="72.6" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-13 13:02 | Hunter: 3,900</title></circle><circle cx="277.3" cy="47.4" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-14 08:39 | Shadow: 4,500</title></circle><circle cx="277.3" cy="81.0" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-14 08:39 | Hunter: 3,700</title></circle><circle cx="323.6" cy="60.0" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-14 16:51 | Shadow: 4,200</title></circle><circle cx="323.6" cy="76.8" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-14 16:51 | Hunter: 3,800</title></circle><circle cx="369.9" cy="51.6" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-15 10:50 | Shadow: 4,400</title></circle><circle cx="369.9" cy="76.8" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-15 10:50 | Hunter: 3,800</title></circle><circle cx="416.1" cy="43.2" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-15 22:53 | Shadow: 4,600</title></circle><circle cx="416.1" cy="81.0" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-15 22:53 | Hunter: 3,700</title></circle><circle cx="462.4" cy="47.4" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-16 08:58 | Shadow: 4,500</title></circle><circle cx="462.4" cy="106.2" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-16 08:58 | Hunter: 3,100</title></circle><circle cx="508.7" cy="64.2" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-16 09:03 | Shadow: 4,100</title></circle><circle cx="508.7" cy="81.0" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-16 09:03 | Hunter: 3,700</title></circle><circle cx="554.9" cy="43.2" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-17 09:10 | Shadow: 4,600</title></circle><circle cx="554.9" cy="85.2" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-17 09:10 | Hunter: 3,600</title></circle><circle cx="601.2" cy="30.6" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-19 08:35 | Shadow: 4,900</title></circle><circle cx="601.2" cy="72.6" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-19 08:35 | Hunter: 3,900</title></circle><circle cx="647.5" cy="26.4" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-19 20:46 | Shadow: 5,000</title></circle><circle cx="647.5" cy="76.8" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-19 20:46 | Hunter: 3,800</title></circle><circle cx="693.7" cy="26.4" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-20 08:31 | Shadow: 5,000</title></circle><circle cx="693.7" cy="72.6" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-20 08:31 | Hunter: 3,900</title></circle><circle cx="740.0" cy="47.4" r="3.4" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"><title>2026-12-21 08:31 | Shadow: 4,500</title></circle><circle cx="740.0" cy="72.6" r="3.4" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"><title>2026-12-21 08:31 | Hunter: 3,900</title></circle>
+      <text x="46.0" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-11</text><text x="138.5" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-13</text><text x="231.1" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-13</text><text x="323.6" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-14</text><text x="416.1" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-15</text><text x="508.7" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-16</text><text x="601.2" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-19</text><text x="693.7" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-20</text><text x="740.0" y="210" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">12-21</text>
+      <text x="734.0" y="40.4" fill="#38bdf8" font-size="10.5" font-weight="700" text-anchor="end">4,500</text><text x="734.0" y="86.6" fill="#fbbf24" font-size="10.5" font-weight="700" text-anchor="end">3,900</text>
+    </svg>
+    
+          <p class="small muted" style="margin:10px 0 0;">今早 Shadow 维持 4,500（SELL_ZONE）、Hunter 维持 3,900（SELL_ZONE），俱乐部持有 0 张、坚决不追！留稳 94.3 万纯现金，若 Mega 包意外砸破 2,500/2,000 再通过手机/主机接入，否则直接并入 12/26 第 2 战。</p>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">
+            <h2>🧮 5% EA 税实时利润计算器</h2>
+            <span class="sec-sub">净利 = 卖价 × 0.95 - 买价</span>
+          </div>
+          <div class="calc-grid">
+            <div class="field"><label>买入均价</label><input id="cBuy" type="number" value="7250" step="100" oninput="calcTax()" /></div>
+            <div class="field"><label>目标卖价</label><input id="cSell" type="number" value="11500" step="100" oninput="calcTax()" /></div>
+            <div class="field"><label>张数</label><input id="cQty" type="number" value="82" step="1" oninput="calcTax()" /></div>
+          </div>
+          <div class="calc-out">
+            <div><div class="calc-k">单张税后净利</div><div id="rUnit" class="calc-v mono up">+3,675</div></div>
+            <div><div class="calc-k">总税后净利</div><div id="rTotal" class="calc-v mono up">+301,350</div></div>
+            <div><div class="calc-k">净收益率 / 保本卖价</div><div id="rRoi" class="calc-v mono accent">+50.7% · 7,632</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOLDINGS & ZERO-DUPLICATE CLUB WHITELIST -->
+    <section class="card">
+      <div class="sec-head">
+        <h2>🏦 当前持仓汇总 &amp; 下周三（12/23）盈利测算</h2>
+        <span class="sec-sub">货架 100 张已挂高价懒人钓鱼单，目标区 41 张待货架成交后顺延补位</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>评分</th>
+              <th>持仓张数</th>
+              <th>仓库分布</th>
+              <th>估算均价</th>
+              <th>当前常驻一口</th>
+              <th>建议懒人钓鱼价</th>
+              <th>12/23 预计净赚</th>
+            </tr>
+          </thead>
+          <tbody>
+            
+        <tr>
+          <td class="strong">88 评分</td>
+          <td class="mono strong">98 张</td>
+          <td class="muted">货架 76（含5待挂）+ 目标区 8 + 俱乐部 14（满贯）</td>
+          <td class="mono">≈ 7,250</td>
+          <td class="mono">8,700 – 8,900 📈</td>
+          <td class="mono accent">10,750 / 11,250</td>
+          <td class="mono up strong">+29万 ~ +42万</td>
+        </tr>
+        <tr>
+          <td class="strong">87 评分</td>
+          <td class="mono strong">53 张</td>
+          <td class="muted">货架 9 + 目标区 34 + 俱乐部 10</td>
+          <td class="mono">≈ 4,400</td>
+          <td class="mono">5,100 – 5,500 📈</td>
+          <td class="mono accent">6,700 / 7,000</td>
+          <td class="mono up strong">+10万 ~ +15万</td>
+        </tr>
+        <tr>
+          <td class="strong">86 评分</td>
+          <td class="mono strong">19 张</td>
+          <td class="muted">货架 15 + 目标区 2 + 俱乐部 2</td>
+          <td class="mono">≈ 2,950</td>
+          <td class="mono">3,800 – 3,900 📈</td>
+          <td class="mono accent">4,900 / 5,200</td>
+          <td class="mono up strong">+3.5万 ~ +4.8万</td>
+        </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="sec-head">
+        <h2>🕳️ 白洞 ①：100% 零重复俱乐部缺口名单（点击名字一键复制去 Web App 搜）</h2>
+        <span class="sec-sub">明早若周日开包回踩至上限内，各买 1 张 Send to Club，占 0 货架格、零锁开包</span>
+      </div>
+      
+        <div class="missing-group">
+          <div class="missing-head">
+            <div><span class="ovr-badge ovr-88">88 评分</span> <span class="strong">缺 0 张</span> <span class="mono accent">(🎉 已大满贯 (14/14))</span></div>
+            <span class="muted small">全部 14 张 9K 以下 88 已集齐！今天 88 已涨至 8.8K，只等卖货不再补仓。</span>
+          </div>
+          <div class="chip-grid"></div>
+        </div>
+        <div class="missing-group">
+          <div class="missing-head">
+            <div><span class="ovr-badge ovr-87">87 评分</span> <span class="strong">缺 5 张</span> <span class="mono accent">(暂缓补仓（当前已涨至 5.2K）)</span></div>
+            <span class="muted small">仅剩 5 张未入俱乐部，除非 87 回踩 ≤4,400 且账号冷却结束，否则优先保额度等周三清仓。</span>
+          </div>
+          <div class="chip-grid"><button type="button" class="player-chip" onclick="copyName(this, 'Alisson')" title="点击复制名字用于 Web App 搜索"><span>Alisson</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Schlotterbeck')" title="点击复制名字用于 Web App 搜索"><span>Schlotterbeck</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Debinha')" title="点击复制名字用于 Web App 搜索"><span>Debinha</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Miedema')" title="点击复制名字用于 Web App 搜索"><span>Miedema</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Karchaoui')" title="点击复制名字用于 Web App 搜索"><span>Karchaoui</span><span class="copy-hint">复制</span></button></div>
+        </div>
+        <div class="missing-group">
+          <div class="missing-head">
+            <div><span class="ovr-badge ovr-86">86 评分</span> <span class="strong">缺 14 张</span> <span class="mono accent">(暂缓补仓（当前已涨至 3.8K–3.9K）)</span></div>
+            <span class="muted small">仅周三后第 2 战（12/26）再用红茶双卡筛选零噪点补齐这 14 个名字！</span>
+          </div>
+          <div class="chip-grid"><button type="button" class="player-chip" onclick="copyName(this, 'Fabián Ruiz')" title="点击复制名字用于 Web App 搜索"><span>Fabián Ruiz</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Dimarco')" title="点击复制名字用于 Web App 搜索"><span>Dimarco</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Pau Cubarsí')" title="点击复制名字用于 Web App 搜索"><span>Pau Cubarsí</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Bruno Guimarães')" title="点击复制名字用于 Web App 搜索"><span>Bruno Guimarães</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Heaps')" title="点击复制名字用于 Web App 搜索"><span>Heaps</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Gyökeres')" title="点击复制名字用于 Web App 搜索"><span>Gyökeres</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Wirtz')" title="点击复制名字用于 Web App 搜索"><span>Wirtz</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Cucurella')" title="点击复制名字用于 Web App 搜索"><span>Cucurella</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Carnesecchi')" title="点击复制名字用于 Web App 搜索"><span>Carnesecchi</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'McCabe')" title="点击复制名字用于 Web App 搜索"><span>McCabe</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Szoboszlai')" title="点击复制名字用于 Web App 搜索"><span>Szoboszlai</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Doué')" title="点击复制名字用于 Web App 搜索"><span>Doué</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Ødegaard')" title="点击复制名字用于 Web App 搜索"><span>Ødegaard</span><span class="copy-hint">复制</span></button><button type="button" class="player-chip" onclick="copyName(this, 'Cherki')" title="点击复制名字用于 Web App 搜索"><span>Cherki</span><span class="copy-hint">复制</span></button></div>
+        </div>
+    </section>
+
+    <!-- OVERNIGHT INTEL -->
+    <section class="card">
+      <div class="sec-head">
+        <h2>🛰️ 隔夜在包活动 · SBC / 进化 · X 顶流情报</h2>
+        <span class="sec-sub">数据源：FUT.GG PS5 实盘 + @FutSheriff / @Fut_scoreboard / @FUTAccountant</span>
+      </div>
+      <ul class="intel-list"><li class="intel-item"><span class="intel-badge">超级消耗 SBC</span><span>「1 of 3 Base Icon 传奇三选一」（PS5 造价 330,960 / 48 万评分 / 每 3 天可做 2 次）+「Marek Hamšík」（103.6K）+「Geovany Quenda 87」（28K）+「10x 82+ 升级」（19.8K/日3次）联合引爆高分狗粮需求！</span></li><li class="intel-item"><span class="intel-badge">狗粮大涨行情</span><span>88 Oblak 从 7.6K 一夜跃升至 8,700–8,900（+12.2%）、87 Marquinhos 升至 5,100–5,500、86 Bruno 升至 3,800–3,900（+16.1%），周六抄底仓已全线大赚。</span></li><li class="intel-item"><span class="intel-badge">新进化与卡池</span><span>Frozen Backline II（85 冬野进化→86）与 Winter Retreat（≤82 LW/RW→86 增 LB/RB 位置）上线；冬野在包仍为 53 张，无周日 Mini-Release 补货砸盘。</span></li><li class="intel-item"><span class="intel-badge">风控与周黑对比</span><span>82–86 周黑卡稳在 13.5K 附近但被 8,775 无限 83+ 周黑 SBC 锁死利润空间；高价实战卡 Valverde 18.75K / Salah TS 125K / Cantona TS 160K 依旧萎靡。</span></li></ul>
+    </section>
+
+    <!-- CAMPAIGN ROADMAP -->
+    <section class="card">
+      <div class="sec-head">
+        <h2>🗺️ 「200 万 → 600 万」四战战役总路线图（93 天全赛季回测版）</h2>
+        <span class="sec-sub">核心原则：55/30/15 黄金配比 · 严禁平时重仓高价实战卡 · 死守四条逃顶日</span>
+      </div>
+      <div class="road-grid">
+        <div class="road-card road-active">
+          <div class="road-top">
+            <span class="road-step">第 1 战 · 冬野首波快坑</span>
+            <span class="road-status">进行中</span>
+          </div>
+          <div class="road-meta mono">12/19 买 → 12/23 卖 · <strong>200万 → 245万–265万</strong></div>
+          <p class="road-desc">170 张底仓已全线浮盈（88 达 8.8K），护号留额度，明晚 21 点起分批逃顶！</p>
+        </div>
+        <div class="road-card road-upcoming">
+          <div class="road-top">
+            <span class="road-step">第 2 战 · 圣诞次日深坑</span>
+            <span class="road-status">待启动</span>
+          </div>
+          <div class="road-meta mono">12/26 买 → 01/01 卖 · <strong>255万 → 350万–390万</strong></div>
+          <p class="road-desc">白洞 + 轻度黑洞满仓 86/87/88/89 + 化学库，吃圣诞礼品卡腰斩大底</p>
+        </div>
+        <div class="road-card road-upcoming">
+          <div class="road-top">
+            <span class="road-step">第 3 战 · TOTY 存包断供</span>
+            <span class="road-status">待启动</span>
+          </div>
+          <div class="road-meta mono">01/03 买 → 01/14 卖 · <strong>360万 → 460万–520万</strong></div>
+          <p class="road-desc">全服存包不开→满血黑洞 87/88/89 + 化学白洞；01/06 清实战、01/14 全现金</p>
+        </div>
+        <div class="road-card road-upcoming">
+          <div class="road-top">
+            <span class="road-step">第 4 战 · TOTY 世纪大底</span>
+            <span class="road-status">待启动</span>
+          </div>
+          <div class="road-meta mono">01/23 买 → 01/30 卖 · <strong>480万 → 600万+ 🏆</strong></div>
+          <p class="road-desc">年度蓝全队撕包砸穿地板后 500 万纯现金满仓反抽，月底收官冲 600 万！</p>
+        </div></div>
+    </section>
+
+    <footer>FC 27 PS5 Quant Ops Dashboard · Auto-generated by render_daily_html.py · 严守 100% 纯手动操作与密钥隔离规范</footer>
+  </div>
+
+  <script>
+    const KEY = "fc27_todo_2026-12-21";
+    function loadTodos() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+        document.querySelectorAll(".todo-cb").forEach(cb => {
+          const id = cb.dataset.id;
+          if (id in saved) {
+            cb.checked = !!saved[id];
+            cb.closest(".todo-item").classList.toggle("is-done", cb.checked);
+          }
+          cb.addEventListener("change", () => {
+            cb.closest(".todo-item").classList.toggle("is-done", cb.checked);
+            const cur = JSON.parse(localStorage.getItem(KEY) || "{}");
+            cur[id] = cb.checked;
+            localStorage.setItem(KEY, JSON.stringify(cur));
+          });
+        });
+      } catch (e) {}
+    }
+    function copyName(btn, name) {
+      if (navigator.clipboard) navigator.clipboard.writeText(name).catch(() => {});
+      btn.classList.add("copied");
+      const hint = btn.querySelector(".copy-hint");
+      if (hint) hint.textContent = "已复制";
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        if (hint) hint.textContent = "复制";
+      }, 1100);
+    }
+    function calcTax() {
+      const buy = parseFloat(document.getElementById("cBuy").value) || 0;
+      const sell = parseFloat(document.getElementById("cSell").value) || 0;
+      const qty = parseInt(document.getElementById("cQty").value, 10) || 0;
+      const unit = sell * 0.95 - buy;
+      const total = unit * qty;
+      const roi = buy > 0 ? (unit / buy) * 100 : 0;
+      const be = buy > 0 ? Math.ceil(buy / 0.95) : 0;
+      const fmt = n => (n >= 0 ? "+" : "") + Math.round(n).toLocaleString();
+      const uEl = document.getElementById("rUnit");
+      const tEl = document.getElementById("rTotal");
+      uEl.textContent = fmt(unit);
+      tEl.textContent = fmt(total);
+      uEl.className = "calc-v mono " + (unit >= 0 ? "up" : "down");
+      tEl.className = "calc-v mono " + (total >= 0 ? "up" : "down");
+      document.getElementById("rRoi").textContent = (roi >= 0 ? "+" : "") + roi.toFixed(1) + "% · " + be.toLocaleString();
+    }
+    loadTodos();
+    calcTax();
+  </script>
+</body>
+</html>
